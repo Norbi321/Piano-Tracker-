@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Piano Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0b10;--surface:#13111a;--surface2:#1c1926;--surface3:#252133;
+  --gold:#c9a84c;--gold2:#e8c96a;--gold-dim:rgba(201,168,76,0.13);
+  --ivory:#f0ebe0;--text:#d8d4cc;--text-dim:#7a7670;
+  --green:#5aaf7e;--green-dim:rgba(90,175,126,0.13);
+  --red:#d4544a;--purple:#8b6fc4;
+  --nav-h:68px;--header-h:58px;--r:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'DM Mono',monospace;color:var(--text);display:flex;flex-direction:column}
+
+/* HEADER */
+.app-header{height:var(--header-h);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(12,11,16,.96);border-bottom:1px solid rgba(201,168,76,.15);backdrop-filter:blur(16px);z-index:50}
+.app-logo{font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold);letter-spacing:.04em}
+.app-logo span{font-style:italic;color:rgba(240,235,224,.45);font-size:.95rem}
+.day-badge{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(201,168,76,.3);padding:5px 12px;border-radius:20px;background:rgba(201,168,76,.06)}
+
+/* SCROLL */
+.app-body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav-h) + 80px)}
+.app-body::-webkit-scrollbar{display:none}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);background:rgba(12,11,16,.97);border-top:1px solid rgba(201,168,76,.12);display:flex;z-index:100;backdrop-filter:blur(20px)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;color:var(--text-dim);cursor:pointer;transition:color .2s;padding:0}
+.nav-btn.active{color:var(--gold)}
+.nav-icon{font-size:1.25rem;line-height:1}
+.nav-label{font-size:.5rem;letter-spacing:.12em;text-transform:uppercase}
+
+/* SECTIONS */
+.section{display:none;padding:16px 16px 0}
+.section.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* PHASE BANNER */
+.today-phase{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:13px 16px;background:var(--gold-dim);border:1px solid rgba(201,168,76,.25);border-radius:var(--r)}
+.phase-pill{font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;background:var(--gold);color:#0c0b10;padding:4px 10px;border-radius:20px;font-weight:700;flex-shrink:0}
+.phase-name{font-size:.73rem;color:var(--ivory);line-height:1.4}
+
+/* STREAK */
+.streak-mini{display:flex;align-items:center;gap:6px;margin-bottom:13px;font-size:.65rem;color:var(--text-dim)}
+.streak-num{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold)}
+
+/* TIMER */
+.timer-card{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);padding:16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.timer-display{font-family:'Playfair Display',serif;font-size:2.2rem;color:var(--gold);line-height:1}
+.timer-label{font-size:.55rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);margin-top:2px}
+.timer-controls{display:flex;gap:8px}
+.timer-btn{background:var(--surface2);border:1px solid rgba(255,255,255,.08);color:var(--text);font-family:'DM Mono',monospace;font-size:.65rem;padding:10px 16px;border-radius:6px;cursor:pointer;min-height:40px;transition:all .2s;letter-spacing:.08em}
+.timer-btn.primary{background:var(--gold);color:#0c0b10;font-weight:700;border-color:var(--gold)}
+.timer-btn:active{transform:scale(.96)}
+
+/* TASK CARD */
+.task-card{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.task-header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.05)}
+.task-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.task-seg-label{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}
+.task-time{font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--gold)}
+.task-body{padding:14px 16px}
+.task-title{font-family:'Playfair Display',serif;font-size:1.12rem;color:var(--ivory);margin-bottom:10px;line-height:1.3}
+
+/* SOURCE CHIPS */
+.source-banner{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.source-chip{display:inline-flex;align-items:center;gap:5px;font-size:.62rem;padding:6px 11px;border-radius:20px;background:var(--surface2);border:1px solid rgba(255,255,255,.08);color:var(--text-dim);text-decoration:none;cursor:pointer;transition:border-color .2s}
+.source-chip:active{border-color:rgba(201,168,76,.4);color:var(--gold)}
+.source-chip.yt{border-color:rgba(212,84,74,.2);color:#e87070}
+.source-chip.app{border-color:rgba(201,168,76,.2);color:var(--gold)}
+.source-chip.web{border-color:rgba(139,111,196,.2);color:var(--purple)}
+
+/* SCHEDULE */
+.schedule-row{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.schedule-row:last-child{border-bottom:none}
+.schedule-time{font-size:.58rem;color:var(--gold);flex-shrink:0;padding-top:2px;min-width:52px}
+.schedule-what{font-size:.71rem;color:var(--text-dim);line-height:1.65}
+.schedule-src{font-size:.55rem;margin-top:3px;padding:3px 8px;border-radius:10px;display:inline-block}
+.src-skoove{background:rgba(201,168,76,.1);color:var(--gold)}
+.src-yt{background:rgba(212,84,74,.1);color:#e87070}
+.src-web{background:rgba(139,111,196,.1);color:var(--purple)}
+.src-imslp{background:rgba(90,175,126,.1);color:var(--green)}
+
+/* per-block tappable link */
+.block-link{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:6px;padding:7px 12px;border-radius:20px;
+  font-size:.63rem;letter-spacing:.05em;text-decoration:none;
+  font-family:'DM Mono',monospace;transition:opacity .2s;
+}
+.block-link:active{opacity:.7}
+.bl-yt{background:rgba(212,84,74,.15);color:#e87878;border:1px solid rgba(212,84,74,.25)}
+.bl-app{background:rgba(201,168,76,.13);color:var(--gold);border:1px solid rgba(201,168,76,.3)}
+.bl-web{background:rgba(139,111,196,.13);color:#a888e0;border:1px solid rgba(139,111,196,.25)}
+
+.task-tip{font-size:.68rem;color:var(--text-dim);line-height:1.65;background:var(--surface2);border-left:2px solid var(--gold);padding:10px 12px;border-radius:0 6px 6px 0;margin:12px 0}
+
+/* DONE BTN */
+.done-btn{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0c0b10;border:none;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:14px;border-radius:8px;cursor:pointer;transition:all .2s;margin-top:4px}
+.done-btn:active{transform:scale(.97)}
+.done-btn.completed{background:var(--green-dim);color:var(--green);border:1px solid rgba(90,175,126,.3)}
+
+/* ══ PHASE UNLOCK CARD ══ */
+.unlock-card{background:var(--surface);border:2px solid rgba(201,168,76,.35);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.unlock-header{background:var(--gold-dim);padding:14px 16px;border-bottom:1px solid rgba(201,168,76,.2)}
+.unlock-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);margin-bottom:3px}
+.unlock-sub{font-size:.65rem;color:var(--text-dim);line-height:1.5}
+.unlock-progress-wrap{height:4px;background:rgba(255,255,255,.05);border-radius:2px;margin:10px 0 0;overflow:hidden}
+.unlock-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:2px;transition:width .5s ease}
+.checklist{padding:12px 16px}
+.check-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer}
+.check-item:last-child{border-bottom:none}
+.check-item:active .check-box{border-color:var(--gold)}
+.check-box{width:22px;height:22px;border-radius:5px;border:2px solid rgba(255,255,255,.15);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:all .2s}
+.check-box.checked{background:var(--green);border-color:var(--green);color:#fff}
+.check-content{}
+.check-label{font-size:.75rem;color:var(--ivory);line-height:1.4;margin-bottom:2px}
+.check-proof{font-size:.62rem;color:var(--text-dim);line-height:1.5}
+.unlock-btn{width:calc(100% - 32px);margin:0 16px 16px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0c0b10;border:none;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:14px;border-radius:8px;cursor:pointer;transition:all .2s}
+.unlock-btn:disabled{background:var(--surface2);color:var(--text-dim);cursor:not-allowed}
+.unlock-btn:not(:disabled):active{transform:scale(.97)}
+.unlock-btn-note{font-size:.6rem;color:var(--text-dim);text-align:center;padding:0 16px 14px;line-height:1.5}
+
+/* PROGRESS TAB */
+.progress-hero{background:var(--surface);border:1px solid rgba(201,168,76,.15);border-radius:var(--r);padding:20px 16px;margin-bottom:12px;text-align:center}
+.progress-days{font-family:'Playfair Display',serif;font-size:3.5rem;color:var(--gold);line-height:1}
+.progress-days-label{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);margin-bottom:14px}
+.progress-bar-wrap{background:rgba(255,255,255,.05);border-radius:4px;height:6px;overflow:hidden;margin:10px 0}
+.progress-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .8s cubic-bezier(.4,0,.2,1)}
+.progress-label{display:flex;justify-content:space-between;font-size:.6rem;color:var(--text-dim);margin-top:4px}
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-box{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);padding:16px 14px}
+.stat-box-val{font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--gold)}
+.stat-box-key{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-top:2px}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.cal-day{aspect-ratio:1;border-radius:4px;background:var(--surface2);border:1px solid rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;font-size:.5rem;color:var(--text-dim)}
+.cal-day.done{background:rgba(90,175,126,.28);border-color:rgba(90,175,126,.5);color:var(--green)}
+.cal-day.today{border-color:var(--gold);color:var(--gold)}
+.cal-day.done.today{background:rgba(90,175,126,.45)}
+.cal-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.cal-label{font-size:.5rem;text-align:center;color:var(--text-dim);letter-spacing:.05em}
+
+/* MILESTONES */
+.milestone-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.milestone-item{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:14px}
+.milestone-item.achieved{border-color:rgba(90,175,126,.25);background:var(--green-dim)}
+.milestone-item.current{border-color:rgba(201,168,76,.35);background:var(--gold-dim)}
+.milestone-check{width:32px;height:32px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.milestone-item.achieved .milestone-check{background:var(--green);border-color:var(--green);color:#fff}
+.milestone-item.current .milestone-check{background:var(--gold);border-color:var(--gold);color:#0c0b10;font-size:.7rem;font-weight:700}
+.milestone-when{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:2px}
+.milestone-what{font-size:.8rem;color:var(--ivory);line-height:1.4}
+.milestone-proof{font-size:.65rem;color:var(--text-dim);margin-top:2px}
+
+/* ROADMAP */
+.phase-block{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.phase-block-header{padding:16px 16px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;cursor:pointer}
+.phase-block.active-phase .phase-block-header{background:var(--gold-dim);border-bottom:1px solid rgba(201,168,76,.15)}
+.phase-tag{font-size:.55rem;letter-spacing:.15em;text-transform:uppercase;padding:4px 10px;border-radius:20px;flex-shrink:0;margin-top:2px}
+.tag-current{background:var(--gold);color:#0c0b10;font-weight:700}
+.tag-upcoming{background:var(--surface3);color:var(--text-dim)}
+.tag-done{background:var(--green-dim);color:var(--green);border:1px solid rgba(90,175,126,.2)}
+.phase-block-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--ivory);margin-bottom:4px}
+.phase-block-sub{font-size:.65rem;color:var(--text-dim);line-height:1.5}
+.phase-block-body{padding:0 16px 16px}
+.phase-week{margin-top:14px}
+.phase-week-title{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.week-task{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.72rem;color:var(--text-dim);line-height:1.6}
+.week-task:last-child{border-bottom:none}
+.week-num{color:var(--gold);flex-shrink:0;font-size:.65rem;padding-top:1px;width:16px}
+.resource-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.resource-chip{font-size:.58rem;padding:5px 10px;border-radius:20px;background:var(--surface2);border:1px solid rgba(255,255,255,.07);color:var(--text-dim)}
+.resource-chip a{color:var(--text-dim);text-decoration:none}
+
+/* LOG */
+.log-form{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);padding:18px 16px;margin-bottom:12px}
+.log-form h3{font-family:'Playfair Display',serif;font-size:1rem;color:var(--ivory);margin-bottom:14px}
+.log-label{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;display:block}
+.log-textarea{width:100%;background:var(--surface2);border:1px solid rgba(255,255,255,.08);color:var(--text);font-family:'DM Mono',monospace;font-size:.75rem;padding:12px;border-radius:8px;resize:none;outline:none;line-height:1.65;margin-bottom:12px;min-height:90px}
+.log-textarea:focus{border-color:rgba(201,168,76,.35)}
+.log-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.log-select,.log-input{background:var(--surface2);border:1px solid rgba(255,255,255,.08);color:var(--text);font-family:'DM Mono',monospace;font-size:.7rem;padding:11px 12px;border-radius:8px;outline:none;width:100%;min-height:44px}
+.log-select:focus,.log-input:focus{border-color:rgba(201,168,76,.35)}
+.save-btn{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0c0b10;border:none;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:14px;border-radius:8px;cursor:pointer}
+.save-btn:active{transform:scale(.97)}
+.log-entries{display:flex;flex-direction:column;gap:8px}
+.log-entry{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:var(--r);padding:14px 16px}
+.log-entry-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.log-entry-date{font-size:.6rem;color:var(--gold);letter-spacing:.1em}
+.log-entry-dur{font-size:.6rem;color:var(--text-dim)}
+.log-entry-piece{font-size:.65rem;color:var(--ivory);margin-top:4px;font-style:italic}
+.log-entry-note{font-size:.72rem;color:var(--text-dim);line-height:1.65}
+
+/* MISC */
+.sec-title{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--ivory);margin-bottom:4px;padding-top:4px}
+.sec-sub{font-size:.68rem;color:var(--text-dim);margin-bottom:16px;line-height:1.5}
+.empty-state{text-align:center;padding:40px 20px;font-size:.75rem;color:var(--text-dim);line-height:1.7}
+.empty-state .es-icon{font-size:2rem;margin-bottom:12px;display:block}
+.toast{position:fixed;bottom:calc(var(--nav-h)+16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;font-family:'DM Mono',monospace;font-size:.72rem;padding:12px 24px;border-radius:40px;font-weight:700;letter-spacing:.08em;opacity:0;transition:all .35s;z-index:999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.section-divider{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);margin:16px 0 10px}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">Piano<span>Tracker</span></div>
+  <div class="day-badge" id="dayBadge">Dzień 1</div>
+</header>
+
+<div class="app-body">
+
+  <!-- ════ TODAY ════ -->
+  <div id="tab-today" class="section active">
+    <div class="streak-mini">
+      <span style="font-size:1.1rem">🔥</span>
+      <span class="streak-num" id="streakNum">0</span>
+      <span>dni z rzędu</span>
+      <span style="margin-left:auto;font-size:.58rem" id="todayDate"></span>
+    </div>
+    <div class="today-phase">
+      <span class="phase-pill" id="todayPhasePill">Faza 1</span>
+      <span class="phase-name" id="todayPhaseName">Fundamenty · Miesiąc 1–3</span>
+    </div>
+    <div class="timer-card">
+      <div>
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div class="timer-label">czas sesji</div>
+      </div>
+      <div class="timer-controls">
+        <button class="timer-btn primary" id="timerStartBtn" onclick="toggleTimer()">Start</button>
+        <button class="timer-btn" onclick="resetTimer()">Reset</button>
+      </div>
+    </div>
+    <div id="dailyTasks"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- ════ AWANS ════ -->
+  <div id="tab-unlock" class="section">
+    <div class="sec-title">Awans fazy</div>
+    <div class="sec-sub" id="unlockSub">Odfajkuj wszystkie punkty aby odblokować następną fazę</div>
+    <div id="unlockContent"></div>
+  </div>
+
+  <!-- ════ PROGRESS ════ -->
+  <div id="tab-progress" class="section">
+    <div class="sec-title">Postęp</div>
+    <div class="sec-sub">Śledzenie dni, czasu i kamieni milowych</div>
+    <div class="progress-hero">
+      <div class="progress-days" id="totalDays">0</div>
+      <div class="progress-days-label">dni ćwiczeń łącznie</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="phaseBar" style="width:0%"></div></div>
+      <div class="progress-label"><span id="phaseBarLabel">Faza 1</span><span id="phaseBarPct">0%</span></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-box-val" id="statStreak">0</div><div class="stat-box-key">dni z rzędu</div></div>
+      <div class="stat-box"><div class="stat-box-val" id="statMinutes">0</div><div class="stat-box-key">minut łącznie</div></div>
+      <div class="stat-box"><div class="stat-box-val" id="statSessions">0</div><div class="stat-box-key">sesji</div></div>
+      <div class="stat-box"><div class="stat-box-val" id="statAvg">0</div><div class="stat-box-key">śr. min/sesję</div></div>
+    </div>
+    <div class="section-divider">Ostatnie 28 dni</div>
+    <div class="cal-labels"><div class="cal-label">Pn</div><div class="cal-label">Wt</div><div class="cal-label">Śr</div><div class="cal-label">Cz</div><div class="cal-label">Pt</div><div class="cal-label">Sb</div><div class="cal-label">Nd</div></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="section-divider" style="margin-top:16px">Kamienie milowe</div>
+    <div class="milestone-list" id="milestoneList"></div>
+  </div>
+
+  <!-- ════ ROADMAP ════ -->
+  <div id="tab-roadmap" class="section">
+    <div class="sec-title">Roadmapa</div>
+    <div class="sec-sub">4 fazy — rozwiń aby zobaczyć plan i źródła</div>
+    <div id="roadmapList"></div>
+  </div>
+
+  <!-- ════ LOG ════ -->
+  <div id="tab-log" class="section">
+    <div class="sec-title">Dziennik</div>
+    <div class="sec-sub">Zapisuj każdą sesję — co, ile, jak poszło</div>
+    <div class="log-form">
+      <h3>Dodaj sesję</h3>
+      <label class="log-label">Co ćwiczyłeś?</label>
+      <textarea class="log-textarea" id="logNote" placeholder="np. C-dur oburęcznie, pierwsze 8 taktów Für Elise w ♩=60..."></textarea>
+      <label class="log-label">Utwór / ćwiczenie</label>
+      <input class="log-input" id="logPiece" placeholder="np. Für Elise, Hanon #1..." style="margin-bottom:12px">
+      <div class="log-row">
+        <div><label class="log-label">Czas (minuty)</label><input type="number" class="log-input" id="logMinutes" placeholder="30" min="1" max="300"></div>
+        <div><label class="log-label">Ocena</label>
+          <select class="log-select" id="logRating">
+            <option value="5">⭐⭐⭐⭐⭐ Świetnie</option>
+            <option value="4">⭐⭐⭐⭐ Dobrze</option>
+            <option value="3" selected>⭐⭐⭐ Średnio</option>
+            <option value="2">⭐⭐ Słabo</option>
+            <option value="1">⭐ Bardzo słabo</option>
+          </select>
+        </div>
+      </div>
+      <button class="save-btn" onclick="saveLog()">Zapisz sesję</button>
+    </div>
+    <div id="logEntries"></div>
+  </div>
+
+</div>
+
+<div id="fixedDoneBar" style="display:none;position:fixed;bottom:68px;left:0;right:0;z-index:99;padding:10px 16px;background:rgba(12,11,16,0.97);border-top:1px solid rgba(201,168,76,0.2);backdrop-filter:blur(16px);"></div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('today')"><span class="nav-icon">🎹</span><span class="nav-label">Dziś</span></button>
+  <button class="nav-btn" onclick="switchTab('unlock')"><span class="nav-icon">🔓</span><span class="nav-label">Awans</span></button>
+  <button class="nav-btn" onclick="switchTab('progress')"><span class="nav-icon">📈</span><span class="nav-label">Postęp</span></button>
+  <button class="nav-btn" onclick="switchTab('roadmap')"><span class="nav-icon">🗺️</span><span class="nav-label">Plan</span></button>
+  <button class="nav-btn" onclick="switchTab('log')"><span class="nav-icon">📓</span><span class="nav-label">Dziennik</span></button>
+</nav>
+
+<script>
+// ══════════════════════════════
+//  DATA
+// ══════════════════════════════
+const SK='piano_tracker_v2';
+function loadData(){try{const r=localStorage.getItem(SK);if(r)return JSON.parse(r);}catch(e){}
+  return{startDate:todayStr(),practicedDays:[],logs:[],totalMinutes:0,
+    phaseChecks:{},  // {phaseId: {checkIdx: true/false}}
+    unlockedPhase:1, tasksDoneToday:{}};}
+function saveData(){try{localStorage.setItem(SK,JSON.stringify(D));}catch(e){}}
+function todayStr(){return new Date().toISOString().split('T')[0];}
+let D=loadData();
+
+// ══════════════════════════════
+//  CURRICULUM
+// ══════════════════════════════
+const PHASES=[
+  {id:1,title:'Fundamenty i pierwsze nuty',duration:'Miesiąc 1–3',
+   goal:'Grasz prostą melodię obiema rękami, czytasz nuty',
+   daysTarget:60,
+   unlockChecks:[
+     {label:'C-dur prawa ręka bez patrzenia na klawisze',proof:'8 nut z rzędu, równy rytm ♩=60'},
+     {label:'C-dur lewa ręka samodzielnie',proof:'Palcowanie 5-4-3-2-1-3-2-1 automatyczne'},
+     {label:'C-dur obiema rękami razem',proof:'♩=72, 2 oktawy, bez zatrzymań'},
+     {label:'Czytasz nuty w kluczu wiolinowym',proof:'Widzisz nutę → grasz w maks. 3 sekundy'},
+     {label:'Ode to Joy obiema rękami',proof:'Całość czysto ♩=60, bez zaglądania do nut'},
+     {label:'Rozumiesz metrum 4/4',proof:'Potrafisz wyklaskać i zagrać równy rytm'},
+   ],
+   weeks:[
+     {label:'Tydzień 1–2',tasks:['Nazwy wszystkich białych klawiszy','Prawidłowa postura i pozycja rąk','C-dur prawa ręka ♩=50','Skoove — pierwsze 3 lekcje Absolute Beginner']},
+     {label:'Tydzień 3–4',tasks:['C-dur lewa ręka','Klucz wiolinowy — linie i pola','Metrum 4/4, ćwierćnuta i półnuta','Ode to Joy prawa ręka z nut']},
+     {label:'Tydzień 5–8',tasks:['C-dur oburęcznie ♩=60','Klucz basowy — lewa ręka','Ode to Joy obiema rękami','Hoffman Academy Unit 1–3 na YouTube']},
+     {label:'Tydzień 9–12',tasks:['Skale G-dur i F-dur prawą ręką','Ósemki i całe nuty','Mary Had a Little Lamb obiema rękami','Musictheory.net — ćwiczenia rytmu']},
+   ],
+   resources:[{name:'Skoove',url:'skoove.com',type:'app'},{name:'Hoffman Academy YT',url:'youtube.com/@HoffmanAcademy',type:'yt'},{name:'Musictheory.net',url:'musictheory.net',type:'web'}]
+  },
+  {id:2,title:'Technika i pierwsze klasyki',duration:'Miesiąc 4–8',
+   goal:'Grasz Für Elise, opanowujesz 6 gam',
+   daysTarget:180,
+   unlockChecks:[
+     {label:'Gamy G-dur, D-dur, F-dur oburęcznie',proof:'Każda czysto w ♩=72, przekładanie kciuka automatyczne'},
+     {label:'Hanon Nr 1–5 codziennie przez 2 tygodnie',proof:'5 minut dziennie, ♩=80, bez błędów'},
+     {label:'Akordy C, F, G i ich przewroty',proof:'Zmiana akordów płynna bez przerw'},
+     {label:'Für Elise — temat A kompletny',proof:'Pierwsze 16 taktów ♩=60, lewa i prawa razem'},
+     {label:'Dynamika: piano i forte słyszalne',proof:'W jednym ćwiczeniu wyraźnie zmieniasz głośność'},
+     {label:'Legato i staccato — różnica słyszalna',proof:'Zagraj ten sam fragment raz legato, raz staccato'},
+   ],
+   weeks:[
+     {label:'Miesiąc 4',tasks:['G-dur, D-dur, A-dur obiema rękami','Hanon Nr 1–5 codziennie 5 min','Akordy C, F, G i ich przewroty','Dynamika: piano, forte, crescendo']},
+     {label:'Miesiąc 5–6',tasks:['Für Elise — temat A (16 taktów)','E-moll naturalna i harmoniczna','Legato i staccato — ćwiczenia','Skoove — Early Intermediate']},
+     {label:'Miesiąc 7–8',tasks:['Für Elise kompletna ♩=66','Minuet in G — Bach','Pedał sustain zaawansowany','Gymnopédie No. 1 — Satie']},
+   ],
+   resources:[{name:'Skoove',url:'skoove.com',type:'app'},{name:'IMSLP.org (nuty)',url:'imslp.org',type:'web'},{name:'Pianote YT',url:'youtube.com/@Pianote',type:'yt'}]
+  },
+  {id:3,title:'Repertuar i muzykalność',duration:'Miesiąc 9–18',
+   goal:'Moonlight Sonata, Nocturne Chopina — mama nie wierzy 🎯',
+   daysTarget:450,
+   unlockChecks:[
+     {label:'Wszystkie 12 gam dur i moll',proof:'Każda czysto obiema rękami ♩=80'},
+     {label:'Moonlight Sonata I część kompletna',proof:'Całość z pamięci, z pedałem, ekspresja'},
+     {label:'Sight-reading — czytasz nowe nuty na bieżąco',proof:'Nowy prosty utwór → grasz po raz pierwszy z nut'},
+     {label:'Frazowanie — muzyka opowiada historię',proof:'Nagranie brzmi jak muzyka, nie jak ćwiczenie'},
+     {label:'Nocturne Op. 9 No. 2 — Chopin (pierwsze 16 taktów)',proof:'Śpiewna linia melodyczna, rubato, pedał'},
+   ],
+   weeks:[
+     {label:'Miesiąc 9–10',tasks:['Wszystkie 12 gam dur i moll','Arpegia we wszystkich tonacjach','Moonlight Sonata — pierwsze 16 taktów','Sight-reading 5 min dziennie']},
+     {label:'Miesiąc 11–14',tasks:['Moonlight Sonata I część kompletna','Prelude in C dur — Bach','Frazowanie i ekspresja muzyczna','Nagrywaj się co tydzień i analizuj']},
+     {label:'Miesiąc 15–18',tasks:['Nocturne Op. 9 No. 2 — Chopin','Turkish March — Mozart','Skoove — Advanced','IMSLP — analiza partytur']},
+   ],
+   resources:[{name:'IMSLP.org',url:'imslp.org',type:'web'},{name:'Pianote YT',url:'youtube.com/@Pianote',type:'yt'},{name:'Teoria.com',url:'teoria.com',type:'web'}]
+  },
+  {id:4,title:'Poziom zaawansowany',duration:'Rok 2–3+',
+   goal:'Chopin, Bach, Liszt — grasz co chcesz',
+   daysTarget:900,
+   unlockChecks:[
+     {label:'Chopin Fantasie-Impromptu Op. 66',proof:'Całość z pamięci, lewa ręka niezależna'},
+     {label:'Bach Inwencje 2-głosowe (3 pierwsze)',proof:'Kontrapunkt czytelny, oba głosy niezależne'},
+     {label:'Improwizacja jazzowa — blues w C',proof:'12-taktowy blues improwizowany ze słuchu'},
+     {label:'Beethoven Sonata Patetyczna — część I',proof:'Ekspresja, tempo, dynamika zgodne z partyturą'},
+   ],
+   weeks:[
+     {label:'Rok 2',tasks:['Chopin Fantasie-Impromptu Op. 66','Bach Inwencje 2-głosowe','Improwizacja jazzowa — Piano With Jonny','Hanon 1–20 w różnych tonacjach']},
+     {label:'Rok 2,5+',tasks:['Beethoven Sonata Patetyczna','Chopin Ballade No. 1 lub Scherzo','Liszt Consolation No. 3','Memoryzacja — granie z pamięci']},
+   ],
+   resources:[{name:'Piano With Jonny YT',url:'youtube.com/@PianoWithJonny',type:'yt'},{name:'IMSLP.org',url:'imslp.org',type:'web'}]
+  }
+];
+
+// każdy blok ma: time, what, link (opcjonalny — {label, url, type})
+const DAILY_TASKS=[
+
+  // ── FAZA 1 ─────────────────────────────────────────────────────
+  {phase:1,dayOfWeek:1,segment:'Dzień 1 · Pierwsza sesja',color:'#c9a84c',
+   title:'Poznaj pianino — klawisze i pozycja rąk',minutes:'30 min',
+   schedule:[
+     {time:'0–8 min',what:'Obejrzyj: "Piano Lesson 1 — Hoffman Academy" — jak siedzieć, gdzie trzymać ręce, nazwy klawiszy C D E F G A B',
+      link:{label:'▶ Hoffman Academy — Lesson 1',url:'https://www.youtube.com/watch?v=YASGnXQMNfE',type:'yt'}},
+     {time:'8–18 min',what:'Otwórz Skoove → Absolute Beginner → pierwsza lekcja. Ćwicz dokładnie to co pokazuje aplikacja.',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+     {time:'18–27 min',what:'Znajdź na klawiaturze wszystkie C (Do) — są przed parą czarnych klawiszy. Zagraj każde po kolei.',
+      link:{label:'▶ Diagram klawiatury — Hoffman',url:'https://www.youtube.com/watch?v=YASGnXQMNfE&t=120',type:'yt'}},
+     {time:'27–30 min',what:'Swobodna eksploracja — graj co chcesz, bez presji. Poczuj instrument.',link:null},
+   ],
+   tip:'Łokcie mniej więcej na wysokości klawiszy. Palce lekko zagięte jak trzymasz jabłko. Ramiona rozluźnione — nie unoś ich.'},
+
+  {phase:1,dayOfWeek:2,segment:'Dzień 2 · Prawa ręka',color:'#c9a84c',
+   title:'Skala C-dur prawą ręką',minutes:'30 min',
+   schedule:[
+     {time:'0–10 min',what:'Obejrzyj tutorial skali C-dur — palcowanie 1-2-3-1-2-3-4-5 (kciuk = 1). Patrz tylko na palce w filmie.',
+      link:{label:'▶ C Major Scale — Hoffman Lesson 4',url:'https://www.youtube.com/watch?v=MkPDEJ4-bms',type:'yt'}},
+     {time:'10–22 min',what:'Ćwicz skalę C-dur prawą ręką bardzo wolno. Licz głośno: 1-2-3-1-2-3-4-5. Powtórz minimum 10 razy.',link:null},
+     {time:'22–28 min',what:'Skoove → kontynuuj moduł Absolute Beginner (lekcja 2).',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+     {time:'28–30 min',what:'Zagraj skalę z zamkniętymi oczami — sprawdź czy palce pamiętają.',link:null},
+   ],
+   tip:'Przekładanie kciuka (spod palca 3): to najważniejsza technika skali. Nie podnoś kciuka za wcześnie.'},
+
+  {phase:1,dayOfWeek:3,segment:'Dzień 3 · Lewa ręka',color:'#5aaf7e',
+   title:'Skala C-dur lewą ręką',minutes:'30 min',
+   schedule:[
+     {time:'0–8 min',what:'Powtórzenie z wczoraj: C-dur prawa ręka, 5 razy wolno.',link:null},
+     {time:'8–18 min',what:'Obejrzyj jak grać lewą ręką skalę C-dur — palcowanie odwrotne: 5-4-3-2-1-3-2-1.',
+      link:{label:'▶ Left Hand Scale — Piano TV',url:'https://www.youtube.com/watch?v=mPgOB_wCBxI',type:'yt'}},
+     {time:'18–27 min',what:'Ćwicz C-dur lewą ręką — bardzo wolno, licz głośno. Minimum 10 powtórzeń.',link:null},
+     {time:'27–30 min',what:'Musictheory.net — lekcja o nazewnictwie nut (Notes on the Staff).',
+      link:{label:'▶ Musictheory.net — Notes',url:'https://www.musictheory.net/lessons/20',type:'web'}},
+   ],
+   tip:'Lewa ręka będzie gorsza — to normalne u 95% beginnersów. Poświęć jej więcej czasu niż prawej.'},
+
+  {phase:1,dayOfWeek:4,segment:'Dzień 4 · Pięciolinia',color:'#8b6fc4',
+   title:'Jak czytać nuty — klucz wiolinowy',minutes:'30 min',
+   schedule:[
+     {time:'0–7 min',what:'C-dur prawa i lewa ręka — każda osobno, rozgrzewka.',link:null},
+     {time:'7–17 min',what:'Obejrzyj wideo o pięciolinii i kluczu wiolinowym — linie i pola, jak liczyć nuty.',
+      link:{label:'▶ Pięciolinia i nuty — Hoffman Lesson 2',url:'https://www.youtube.com/watch?v=rCjrHnKFi3g',type:'yt'}},
+     {time:'17–26 min',what:'Ćwiczenie czytania nut online — kliknij "Notes" na Musictheory.net i rób ćwiczenia dopóki nie osiągniesz 80% poprawnych.',
+      link:{label:'▶ Ćwiczenie nut — Musictheory.net',url:'https://www.musictheory.net/exercises/note',type:'web'}},
+     {time:'26–30 min',what:'Zapamiętaj na zawsze: linie klucza wiolinowego od dołu to E G B D F = "Ela Gra Bardzo Dobrze Fortepian".',link:null},
+   ],
+   tip:'Nie ucz się nut "od litery" — ucz się rozpoznawać pozycję na pięciolinii wizualnie, jak rozpoznajesz literę w tekście.'},
+
+  {phase:1,dayOfWeek:5,segment:'Dzień 5 · Rytm',color:'#8b6fc4',
+   title:'Metrum i rytm — podstawy',minutes:'30 min',
+   schedule:[
+     {time:'0–7 min',what:'C-dur oburęcznie — pierwsza próba razem, bardzo wolno. Nie martw się jeśli wychodzi krzywo.',link:null},
+     {time:'7–17 min',what:'Obejrzyj krótki film o metrum 4/4 i wartościach rytmicznych — ćwierćnuta, półnuta, cała nuta.',
+      link:{label:'▶ Rhythm Basics — Hoffman Lesson 3',url:'https://www.youtube.com/watch?v=MkPDEJ4-bms&t=200',type:'yt'}},
+     {time:'17–25 min',what:'Musictheory.net — lekcja o wartościach rytmicznych. Przejdź całą lekcję i zrób quiz.',
+      link:{label:'▶ Rhythmic Values — Musictheory.net',url:'https://www.musictheory.net/lessons/14',type:'web'}},
+     {time:'25–30 min',what:'Skoove — lekcja o rytmie w module Absolute Beginner.',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+   ],
+   tip:'Wyklaskaj rytm zanim zagrasz. Ręce, usta i nogi powinny czuć ten sam puls — to fundament wszystkiego.'},
+
+  {phase:1,dayOfWeek:6,segment:'Tydzień 1 · Powtórka',color:'#5aaf7e',
+   title:'Sobota — pierwsze podsumowanie tygodnia',minutes:'40 min',
+   schedule:[
+     {time:'0–12 min',what:'C-dur prawa ręka (5×) → lewa ręka (5×) → obie razem próba (3×). Ocen co idzie najgorzej.',link:null},
+     {time:'12–25 min',what:'Skoove — przejdź przez lekcje które zrobiłeś w tym tygodniu jeszcze raz.',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+     {time:'25–36 min',what:'Obejrzyj Hoffman Academy Unit 1 podsumowanie — sprawdź czy rozumiesz wszystko co omawia.',
+      link:{label:'▶ Hoffman Academy — Unit 1 Playlist',url:'https://www.youtube.com/playlist?list=PLxMGnkMQAvPt4-xnfQJE_-c8_bFa9FQFF',type:'yt'}},
+     {time:'36–40 min',what:'Nagraj się telefonem grając C-dur obiema rękami. Posłuchaj i oceń rytm.',link:null},
+   ],
+   tip:'Sobota nie jest dniem nowego materiału. To dzień gdy oceniasz gdzie jesteś. Bądź wobec siebie szczery.'},
+
+  {phase:1,dayOfWeek:0,segment:'Niedziela · Słuch',color:'#c9a84c',
+   title:'Niedziela — słuch muzyczny i odpoczynek',minutes:'20 min',
+   schedule:[
+     {time:'0–8 min',what:'Posłuchaj Für Elise w wykonaniu profesjonalisty. To jest Twój cel za 4 miesiące — wyobraź sobie że to grasz Ty.',
+      link:{label:'▶ Für Elise — Lang Lang (YouTube)',url:'https://www.youtube.com/watch?v=_mVW8tgGY_w',type:'yt'}},
+     {time:'8–16 min',what:'Teoria.com — ćwiczenie rozpoznawania dźwięków ze słuchu. Kliknij "Ear Training" → "Interval Identification".',
+      link:{label:'▶ Ear Training — Teoria.com',url:'https://www.teoria.com/en/exercises/',type:'web'}},
+     {time:'16–20 min',what:'Swobodna gra — bez nut, bez planu. Odkrywaj dźwięki które lubisz.',link:null},
+   ],
+   tip:'Słuchaj muzyki aktywnie — zadaj sobie pytanie: czy ta melodia idzie w górę czy w dół? Czy jest smutna czy radosna? To trenuje słuch.'},
+
+  // ── TYDZIEŃ 2–4 (dni powtarzają się z rotacją) ──────────────────
+  {phase:1,dayOfWeek:8,segment:'Tydzień 2–4 · Poniedziałek',color:'#c9a84c',
+   title:'Ode to Joy — pierwsza melodia',minutes:'35 min',
+   schedule:[
+     {time:'0–8 min',what:'Gamy — C-dur prawa (3×) i lewa (3×) z metronome ♩=60.',
+      link:{label:'▶ Metronom online',url:'https://www.metronomeonline.com',type:'web'}},
+     {time:'8–22 min',what:'Ode to Joy — obejrzyj tutorial i ucz się prawą ręką, 4 takty na raz.',
+      link:{label:'▶ Ode to Joy Tutorial — Pianote',url:'https://www.youtube.com/watch?v=9ftFWaKqfbs',type:'yt'}},
+     {time:'22–32 min',what:'Skoove — kontynuuj moduł Absolute Beginner.',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+     {time:'32–35 min',what:'Pobierz nuty Ode to Joy z IMSLP — zapoznaj się z zapisem.',
+      link:{label:'▶ Ode to Joy — nuty PDF (IMSLP)',url:'https://imslp.org/wiki/Ode_to_Joy_(Beethoven,_Ludwig_van)',type:'web'}},
+   ],
+   tip:'4 takty naraz — nie całość. Gdy 4 takty brzmią czysto 3 razy z rzędu, dodaj kolejne 4.'},
+
+  {phase:1,dayOfWeek:9,segment:'Tydzień 2–4 · Środa',color:'#5aaf7e',
+   title:'Ode to Joy oburęcznie + klucz basowy',minutes:'35 min',
+   schedule:[
+     {time:'0–8 min',what:'Ode to Joy prawa ręka — całość powoli.',link:null},
+     {time:'8–18 min',what:'Obejrzyj lekcję klucza basowego — lewa ręka czyta z dolnej pięciolinii.',
+      link:{label:'▶ Bass Clef — Hoffman Academy',url:'https://www.youtube.com/watch?v=rCjrHnKFi3g&t=180',type:'yt'}},
+     {time:'18–27 min',what:'Musictheory.net — ćwiczenie nut w kluczu basowym.',
+      link:{label:'▶ Bass Clef Notes — Musictheory.net',url:'https://www.musictheory.net/exercises/note/9ryyyy',type:'web'}},
+     {time:'27–35 min',what:'Skoove — lekcja koordynacji obu rąk.',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+   ],
+   tip:'Linie klucza basowego od dołu: G B D F A = "Góry Będą Daleką Fascynującą Atrakcją".'},
+
+  {phase:1,dayOfWeek:10,segment:'Tydzień 2–4 · Piątek',color:'#8b6fc4',
+   title:'Ode to Joy obiema rękami',minutes:'35 min',
+   schedule:[
+     {time:'0–7 min',what:'C-dur obiema rękami — rozgrzewka ♩=60.',link:null},
+     {time:'7–25 min',what:'Ode to Joy oburęcznie — zacznij od pierwszych 4 taktów, prawa i lewa razem, bardzo wolno ♩=50.',link:null},
+     {time:'25–33 min',what:'Obejrzyj jak profesjonalista tłumaczy koordynację rąk.',
+      link:{label:'▶ Two Hands Together — Hoffman Lesson 5',url:'https://www.youtube.com/watch?v=S5k3o9JWbSQ',type:'yt'}},
+     {time:'33–35 min',what:'Nagraj się — porównaj z nagraniem z poprzedniego piątku.',link:null},
+   ],
+   tip:'Gdy ręce nie synchronizują się — wróć do wolniejszego tempa. Szybkość przyjdzie sama gdy synchronizacja jest czysta.'},
+
+  // ── FAZA 2 ─────────────────────────────────────────────────────
+  {phase:2,dayOfWeek:1,segment:'Faza 2 · Poniedziałek',color:'#c9a84c',
+   title:'Hanon + Für Elise — start',minutes:'45 min',
+   schedule:[
+     {time:'0–5 min',what:'Hanon Nr 1 — obejrzyj jak ćwiczyć i zacznij powoli ♩=60.',
+      link:{label:'▶ Hanon Nr 1 Tutorial — Piano TV',url:'https://www.youtube.com/watch?v=bSiP3e-hcRc',type:'yt'}},
+     {time:'5–15 min',what:'G-dur i D-dur obiema rękami — nowe gamy. Sprawdź palcowanie.',
+      link:{label:'▶ All Major Scales — Pianote',url:'https://www.youtube.com/watch?v=c0PbXOE0pXs',type:'yt'}},
+     {time:'15–28 min',what:'Skoove — moduł Early Intermediate, pierwsze lekcje.',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+     {time:'28–43 min',what:'Für Elise — obejrzyj tutorial tematu A i ucz się lewą ręką osobno.',
+      link:{label:'▶ Für Elise Tutorial — Hoffman Academy',url:'https://www.youtube.com/watch?v=_mVW8tgGY_w',type:'yt'}},
+     {time:'43–45 min',what:'Pobierz nuty Für Elise z IMSLP.',
+      link:{label:'▶ Für Elise — nuty PDF (IMSLP)',url:'https://imslp.org/wiki/F%C3%BCr_Elise,_WoO_59_(Beethoven,_Ludwig_van)',type:'web'}},
+   ],
+   tip:'Für Elise: zacznij od ♩=50. Lewa ręka osobno, prawa osobno — dopiero potem razem. Nie łącz rak zanim każda nie jest czysta.'},
+
+  {phase:2,dayOfWeek:3,segment:'Faza 2 · Środa',color:'#5aaf7e',
+   title:'Akordy + Für Elise ciąg dalszy',minutes:'45 min',
+   schedule:[
+     {time:'0–5 min',what:'Hanon Nr 1–3 — rozgrzewka ♩=72.',link:null},
+     {time:'5–18 min',what:'Akordy C, F, G i ich przewroty — obejrzyj tutorial i ćwicz.',
+      link:{label:'▶ Piano Chords for Beginners — Pianote',url:'https://www.youtube.com/watch?v=S_sPMwGxHHI',type:'yt'}},
+     {time:'18–38 min',what:'Für Elise — praca nad aktualnym fragmentem, oburęcznie ♩=50.',
+      link:{label:'▶ Für Elise nuty — IMSLP',url:'https://imslp.org/wiki/F%C3%BCr_Elise,_WoO_59_(Beethoven,_Ludwig_van)',type:'web'}},
+     {time:'38–45 min',what:'Skoove — lekcja dynamiki (piano, forte, crescendo).',
+      link:{label:'▶ Otwórz Skoove',url:'https://app.skoove.com',type:'app'}},
+   ],
+   tip:'Dynamika to nie głośność — to emocja. Piano = delikatnie, forte = zdecydowanie. Ćwicz ten sam fragment raz cicho, raz głośno.'},
+
+  {phase:2,dayOfWeek:6,segment:'Faza 2 · Sobota',color:'#8b6fc4',
+   title:'Für Elise — całość i ocena tygodnia',minutes:'50 min',
+   schedule:[
+     {time:'0–8 min',what:'Wszystkie gamy tygodnia — C, G, D, F każda raz.',link:null},
+     {time:'8–12 min',what:'Hanon Nr 1–5 ♩=80.',link:null},
+     {time:'12–38 min',what:'Für Elise — cały opanowany fragment od początku do końca, spokojnie.',
+      link:{label:'▶ Für Elise nuty — IMSLP',url:'https://imslp.org/wiki/F%C3%BCr_Elise,_WoO_59_(Beethoven,_Ludwig_van)',type:'web'}},
+     {time:'38–48 min',what:'Pianote — technika fortepianu: legato i staccato.',
+      link:{label:'▶ Legato vs Staccato — Pianote',url:'https://www.youtube.com/watch?v=MFbmWN2yMvA',type:'yt'}},
+     {time:'48–50 min',what:'Nagraj się i porównaj z nagraniem sprzed tygodnia.',link:null},
+   ],
+   tip:'Nagrywaj się co tydzień. To najlepszy bezpłatny nauczyciel — słyszysz siebie z zewnątrz i widzisz postęp którego nie czujesz podczas grania.'},
+];
+
+const MILESTONES=[
+  {when:'Tydzień 2',what:'C-dur prawa ręka bez patrzenia',proof:'Czyste 8 nut, równy rytm',days:10},
+  {when:'Miesiąc 1',what:'Ode to Joy obiema rękami',proof:'♩=60, bez zatrzymań',days:28},
+  {when:'Miesiąc 2',what:'Czytasz klucz wiolinowy',proof:'Nuta → grasz w 3 sek.',days:56},
+  {when:'Miesiąc 3',what:'C-dur oburęcznie czyste',proof:'♩=80, 2 oktawy',days:84},
+  {when:'Miesiąc 5',what:'Für Elise — temat A',proof:'16 taktów płynnie',days:140},
+  {when:'Miesiąc 7',what:'Für Elise kompletna',proof:'♩=66, ekspresja, pedał',days:196},
+  {when:'Miesiąc 10',what:'Moonlight Sonata — start',proof:'Pierwsze 16 taktów czysto',days:280},
+  {when:'Miesiąc 14',what:'Moonlight Sonata kompletna 🎯',proof:'Mama nie wierzy',days:390},
+  {when:'Rok 2',what:'Nocturne Op. 9 No. 2',proof:'Ekspresja, rubato',days:548},
+  {when:'Rok 3+',what:'Chopin Ballade lub Scherzo',proof:'Poziom zaawansowany',days:900},
+];
+
+// ══════════════════════════════
+//  NAV
+// ══════════════════════════════
+const TABS=['today','unlock','progress','roadmap','log'];
+function switchTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',TABS[i]===id));
+  document.querySelector('.app-body').scrollTop=0;
+  var bar=document.getElementById('fixedDoneBar');
+  if(bar) bar.style.display=id==='today'?'block':'none';
+  if(id==='unlock')renderUnlock();
+  if(id==='progress')renderProgress();
+  if(id==='roadmap')renderRoadmap();
+  if(id==='log')renderLog();
+}
+
+// ══════════════════════════════
+//  TIMER
+// ══════════════════════════════
+let timerInterval=null,timerRunning=false,timerSec=0;
+function toggleTimer(){
+  if(timerRunning){clearInterval(timerInterval);timerRunning=false;
+    document.getElementById('timerStartBtn').textContent='Start';
+    document.getElementById('timerStartBtn').style.background='var(--gold)';
+  }else{timerRunning=true;
+    document.getElementById('timerStartBtn').textContent='Pauza';
+    document.getElementById('timerStartBtn').style.background='#d4544a';
+    timerInterval=setInterval(()=>{timerSec++;updateTimerDisplay();},1000);
+  }
+}
+function resetTimer(){clearInterval(timerInterval);timerRunning=false;timerSec=0;
+  document.getElementById('timerStartBtn').textContent='Start';
+  document.getElementById('timerStartBtn').style.background='var(--gold)';updateTimerDisplay();}
+function updateTimerDisplay(){
+  const m=Math.floor(timerSec/60).toString().padStart(2,'0');
+  const s=(timerSec%60).toString().padStart(2,'0');
+  document.getElementById('timerDisplay').textContent=m+':'+s;}
+
+// ══════════════════════════════
+//  HELPERS
+// ══════════════════════════════
+function calcStreak(){
+  const days=[...D.practicedDays].sort().reverse();
+  if(!days.length)return 0;
+  let streak=0;const check=new Date();
+  for(let i=0;i<365;i++){
+    const s=check.toISOString().split('T')[0];
+    if(days.includes(s)){streak++;check.setDate(check.getDate()-1);}
+    else if(i===0){check.setDate(check.getDate()-1);}
+    else break;
+  }
+  return streak;
+}
+function getPhaseById(id){return PHASES.find(p=>p.id===id)||PHASES[0];}
+function getCurrentPhase(){return getPhaseById(D.unlockedPhase);}
+function srcClass(t){return t==='yt'?'src-yt':t==='skoove'?'src-skoove':t==='imslp'?'src-imslp':'src-web';}
+function srcIcon(t){return t==='yt'?'📺':t==='skoove'?'🎵':t==='imslp'?'🎼':'🌐';}
+function chipClass(t){return t==='yt'?'yt':t==='app'?'app':'web';}
+function showToast(msg,color='var(--green)'){
+  const t=document.getElementById('toast');t.textContent=msg;t.style.background=color;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+// ══════════════════════════════
+//  TODAY
+// ══════════════════════════════
+function renderToday(){
+  try{
+  const today=todayStr();
+  const now=new Date();
+
+  // Day number = liczba zaliczonych sesji + 1 (nie dni kalendarzowych)
+  const dayNum=D.practicedDays.length+1;
+
+  document.getElementById('dayBadge').textContent='Dzień '+dayNum;
+  document.getElementById('todayDate').textContent=now.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('streakNum').textContent=calcStreak();
+
+  const phase=getCurrentPhase();
+  document.getElementById('todayPhasePill').textContent='Faza '+phase.id;
+  document.getElementById('todayPhaseName').textContent=phase.title+' · '+phase.duration;
+
+  // Wybierz zadanie na podstawie numeru dnia (rotacja przez zadania fazy)
+  const phaseTasks=DAILY_TASKS.filter(t=>t.phase===phase.id);
+  const task=phaseTasks.length>0 ? phaseTasks[(dayNum-1) % phaseTasks.length] : DAILY_TASKS[0];
+
+  const isDone=(D.tasksDoneToday[today]||[]).includes(0);
+
+  const container=document.getElementById('dailyTasks');
+  if(!container) return;
+  container.innerHTML='';
+
+  // Sprawdź gotowość do awansu
+  const checks=D.phaseChecks[phase.id]||{};
+  const doneCount=Object.values(checks).filter(Boolean).length;
+  const totalChecks=phase.unlockChecks.length;
+  const allChecked=doneCount===totalChecks;
+  const hasNext=phase.id<4;
+
+  // Unikalne linki z schedule → banner źródeł
+  const seenUrls=new Set();
+  const uniqueLinks=(task.schedule||[])
+    .filter(r=>r.link&&!seenUrls.has(r.link.url)&&seenUrls.add(r.link.url))
+    .map(r=>r.link);
+  const sourcesHtml=uniqueLinks.map(l=>{
+    const cls=l.type==='yt'?'yt':l.type==='app'?'app':'web';
+    return `<a class="source-chip ${cls}" href="${l.url}" target="_blank">${srcIcon(l.type)} ${l.label}</a>`;
+  }).join('');
+
+  // Harmonogram minutowy
+  const schedHtml=(task.schedule||[]).map(r=>{
+    const lnk=r.link;
+    const linkHtml=lnk
+      ? `<a href="${lnk.url}" target="_blank" class="block-link ${lnk.type==='yt'?'bl-yt':lnk.type==='app'?'bl-app':'bl-web'}">${srcIcon(lnk.type)} ${lnk.label}</a>`
+      : '';
+    return `<div class="schedule-row"><span class="schedule-time">${r.time}</span><div><div class="schedule-what">${r.what}</div>${linkHtml}</div></div>`;
+  }).join('');
+
+  const card=document.createElement('div');
+  card.className='task-card';
+  card.innerHTML=`
+    <div class="task-header">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="task-dot" style="background:${task.color}"></div>
+        <span class="task-seg-label">${task.segment}</span>
+      </div>
+      <span class="task-time">${task.minutes}</span>
+    </div>
+    <div class="task-body">
+      <div class="task-title">${task.title}</div>
+      ${sourcesHtml?`<div class="source-banner">${sourcesHtml}</div>`:''}
+      <div style="margin-bottom:4px">${schedHtml}</div>
+      <div class="task-tip">\uD83D\uDCA1 ${task.tip}</div>
+    </div>`;
+  container.appendChild(card);
+
+  // Przycisk w stałym pasku na dole — zawsze widoczny, poza scrollem
+  var fixedBar=document.getElementById('fixedDoneBar');
+  if(fixedBar){
+    fixedBar.innerHTML='';
+    var doneBtn=document.createElement('button');
+    doneBtn.className='done-btn'+(isDone?' completed':'');
+    doneBtn.textContent=isDone?'\u2713 Sesja zaliczona!':'Zalicz sesj\u0119 \u2713';
+    if(!isDone){
+      doneBtn.addEventListener('click',function(){
+        markDone(today,doneBtn);
+      });
+    }
+    fixedBar.appendChild(doneBtn);
+    fixedBar.style.display='block';
+  }
+
+  // Nudge do awansu gdy wszystkie checklisty zaliczone
+  if(allChecked&&hasNext){
+    const nudge=document.createElement('div');
+    nudge.style.cssText='background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.35);border-radius:12px;padding:16px;margin-top:8px;text-align:center';
+    const btn=document.createElement('button');
+    btn.textContent='Przejdź do Awansu \u2192';
+    btn.style.cssText='background:var(--gold);color:#0c0b10;border:none;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:11px 24px;border-radius:6px;cursor:pointer;margin-top:8px';
+    btn.onclick=()=>switchTab('unlock');
+    const trophy=document.createElement('div');
+    trophy.style.cssText='font-size:1.2rem;margin-bottom:6px';
+    trophy.textContent='\uD83C\uDFC6';
+    const title=document.createElement('div');
+    title.style.cssText='font-size:1rem;color:var(--gold);margin-bottom:4px;font-weight:bold';
+    title.textContent='Gotowy na Faz\u0119 '+(phase.id+1)+'!';
+    const sub=document.createElement('div');
+    sub.style.cssText='font-size:.7rem;color:var(--text-dim);margin-bottom:4px';
+    sub.textContent='Wszystkie punkty zaliczone. Przejdź do Awansu aby odblokować.';
+    nudge.appendChild(trophy);
+    nudge.appendChild(title);
+    nudge.appendChild(sub);
+    nudge.appendChild(btn);
+    container.appendChild(nudge);
+  }
+  }catch(e){
+    console.error('renderToday error:',e);
+    const c=document.getElementById('dailyTasks');
+    if(c) c.innerHTML='<div style="padding:20px;color:#e87070;font-size:.75rem;background:rgba(212,84,74,.1);border-radius:12px;border:1px solid rgba(212,84,74,.25)">B\u0142\u0105d \u0142adowania: '+e.message+'<br><br>Od\u015bwie\u017c stron\u0119.</div>';
+  }
+}
+
+function markDone(today, btn){
+  if(!D.tasksDoneToday[today])D.tasksDoneToday[today]=[];
+  if(!D.tasksDoneToday[today].includes(0))D.tasksDoneToday[today].push(0);
+  if(!D.practicedDays.includes(today))D.practicedDays.push(today);
+  const mins=Math.max(1,Math.round(timerSec/60));
+  D.totalMinutes=(D.totalMinutes||0)+mins;
+  saveData();
+
+  // Zmień tylko przycisk — bez rerenderowania, bez scroll reset
+  if(btn){
+    btn.textContent='\u2713 Sesja zaliczona!';
+    btn.classList.add('completed');
+    btn.removeEventListener('click', arguments.callee);
+    btn.disabled=true;
+  }
+  document.getElementById('streakNum').textContent=calcStreak();
+  const dayNum=D.practicedDays.length;
+  document.getElementById('dayBadge').textContent='Dzie\u0144 '+dayNum;
+  showToast('\uD83D\uDD25 Sesja zaliczona! +'+mins+' min');
+}
+
+// ══════════════════════════════
+//  UNLOCK / AWANS TAB
+// ══════════════════════════════
+function mk(tag,props,text){
+  const el=document.createElement(tag);
+  if(props) Object.entries(props).forEach(([k,v])=>{
+    if(k==='class')el.className=v;
+    else if(k==='style')el.style.cssText=v;
+    else if(k==='onclick')el.onclick=v;
+    else if(k==='disabled')el.disabled=v;
+    else el.setAttribute(k,v);
+  });
+  if(text!==undefined)el.textContent=text;
+  return el;
+}
+function ap(parent,...children){children.forEach(c=>{if(c)parent.appendChild(c);});return parent;}
+
+function renderUnlock(){
+  try{
+  const phase=getCurrentPhase();
+  const nextPhase=getPhaseById(phase.id+1);
+  const checks=D.phaseChecks[phase.id]||{};
+  const doneCount=Object.values(checks).filter(Boolean).length;
+  const totalChecks=phase.unlockChecks.length;
+  const allDone=doneCount===totalChecks;
+  const pct=Math.round(doneCount/totalChecks*100);
+
+  const sub=document.getElementById('unlockSub');
+  if(sub) sub.textContent= phase.id>=4
+    ? 'Jeste\u015b na najwy\u017cszym poziomie \u2014 poziom zaawansowany osi\u0105gni\u0119ty! \uD83C\uDFC6'
+    : 'Odfajkuj wszystkie punkty Fazy '+phase.id+' aby przej\u015b\u0107 do Fazy '+(phase.id+1);
+
+  const container=document.getElementById('unlockContent');
+  if(!container) return;
+  container.innerHTML='';
+
+  // ── Karta checklisty ──
+  const card=mk('div',{'class':'unlock-card'});
+
+  // header
+  const hdr=mk('div',{'class':'unlock-header'});
+  ap(hdr,
+    mk('div',{'class':'unlock-title'},'Faza '+phase.id+' \u2014 '+phase.title),
+    mk('div',{'class':'unlock-sub'},'Zanim przejdziesz dalej, potwierd\u017a szczerze \u017ce potrafisz poni\u017csze rzeczy. Nie \u015bpiesz si\u0119 \u2014 lepiej by\u0107 pewnym ni\u017c si\u0119 cofa\u0107.'),
+  );
+  // pasek postępu
+  const barWrap=mk('div',{'class':'unlock-progress-wrap'});
+  const barFill=mk('div',{'class':'unlock-progress-fill'});
+  barFill.style.width=pct+'%';
+  barWrap.appendChild(barFill);
+  hdr.appendChild(barWrap);
+  // licznik
+  const counter=mk('div',{'style':'display:flex;justify-content:space-between;font-size:.6rem;color:var(--text-dim);margin-top:6px'});
+  ap(counter, mk('span',{},''+doneCount+' / '+totalChecks+' zaliczonych'), mk('span',{},pct+'%'));
+  hdr.appendChild(counter);
+  card.appendChild(hdr);
+
+  // checklist items
+  const cl=mk('div',{'class':'checklist'});
+  phase.unlockChecks.forEach((c,i)=>{
+    const checked=checks[i]===true;
+    const item=mk('div',{'class':'check-item'});
+    item.onclick=()=>toggleCheck(phase.id,i);
+    const box=mk('div',{'class':'check-box'+(checked?' checked':'')}, checked?'\u2713':'');
+    const content=mk('div',{'class':'check-content'});
+    ap(content,
+      mk('div',{'class':'check-label'},c.label),
+      mk('div',{'class':'check-proof'},'Dow\u00f3d: '+c.proof)
+    );
+    ap(item,box,content);
+    cl.appendChild(item);
+  });
+  card.appendChild(cl);
+
+  // note lub przycisk odblokowania
+  if(phase.id<4){
+    if(!allDone){
+      const remaining=totalChecks-doneCount;
+      card.appendChild(mk('div',{'class':'unlock-btn-note'},
+        'Odfajkuj jeszcze '+remaining+' punkt'+(remaining===1?'':'\u00f3w')+' aby odblokowa\u0107 Faz\u0119 '+(phase.id+1)
+      ));
+    }
+    const btn=mk('button',{'class':'unlock-btn'});
+    btn.disabled=!allDone;
+    btn.textContent=allDone
+      ? '\uD83D\uDE80 Odblokuj Faz\u0119 '+(phase.id+1)+(nextPhase?' \u2014 '+nextPhase.title:'')
+      : (totalChecks-doneCount)+' punkt\u00f3w do zaliczenia';
+    btn.onclick=()=>advancePhase(phase.id+1);
+    card.appendChild(btn);
+  } else {
+    card.appendChild(mk('div',{'style':'padding:16px;color:var(--gold);text-align:center'},
+      '\uD83C\uDFC6 Najwy\u017cszy poziom osi\u0105gni\u0119ty!'
+    ));
+  }
+
+  container.appendChild(card);
+
+  // ── Ukończone fazy ──
+  if(D.unlockedPhase>1){
+    container.appendChild(mk('div',{'class':'section-divider'},'Uko\u0144czone fazy'));
+    for(let p=1;p<D.unlockedPhase;p++){
+      const ph=getPhaseById(p);
+      const row=mk('div',{'style':'background:var(--green-dim);border:1px solid rgba(90,175,126,.2);border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px'});
+      const tick=mk('div',{'style':'color:var(--green);font-size:1.2rem'},'\u2713');
+      const info=mk('div',{});
+      ap(info,
+        mk('div',{'style':'font-size:.95rem;color:var(--ivory);font-weight:bold'},'Faza '+p+' \u2014 '+ph.title),
+        mk('div',{'style':'font-size:.65rem;color:var(--text-dim);margin-top:2px'},ph.duration)
+      );
+      ap(row,tick,info);
+      container.appendChild(row);
+    }
+  }
+  }catch(e){
+    console.error('renderUnlock error:',e);
+    const c=document.getElementById('unlockContent');
+    if(c){
+      const err=mk('div',{'style':'padding:20px;color:#e87070;font-size:.75rem;background:rgba(212,84,74,.1);border-radius:12px;border:1px solid rgba(212,84,74,.25)'});
+      err.textContent='B\u0142\u0105d: '+e.message;
+      c.appendChild(err);
+    }
+  }
+}
+
+function toggleCheck(phaseId,idx){
+  if(!D.phaseChecks[phaseId])D.phaseChecks[phaseId]={};
+  D.phaseChecks[phaseId][idx]=!D.phaseChecks[phaseId][idx];
+  saveData();renderUnlock();
+}
+
+function advancePhase(newPhase){
+  D.unlockedPhase=newPhase;
+  saveData();
+  renderUnlock();
+  renderToday();
+  showToast('🎉 Faza '+newPhase+' odblokowana!');
+}
+
+// ══════════════════════════════
+//  PROGRESS
+// ══════════════════════════════
+function renderProgress(){
+  const totalDays=D.practicedDays.length;
+  const phase=getCurrentPhase();
+  const prevDays=phase.id>1?(PHASES[phase.id-2].daysTarget):0;
+  const phaseDays=totalDays-prevDays;
+  const dur=phase.daysTarget-prevDays;
+  const pct=Math.min(100,Math.round(phaseDays/dur*100));
+  document.getElementById('totalDays').textContent=totalDays;
+  document.getElementById('phaseBar').style.width=pct+'%';
+  document.getElementById('phaseBarLabel').textContent='Faza '+phase.id+' — '+phase.title;
+  document.getElementById('phaseBarPct').textContent=pct+'%';
+  const streak=calcStreak();
+  const sessions=D.logs?D.logs.length:0;
+  const totalMin=D.totalMinutes||0;
+  const avg=sessions>0?Math.round(totalMin/sessions):0;
+  document.getElementById('statStreak').textContent=streak;
+  document.getElementById('statMinutes').textContent=totalMin;
+  document.getElementById('statSessions').textContent=sessions;
+  document.getElementById('statAvg').textContent=avg;
+  renderCalendar();renderMilestones(totalDays);
+}
+
+function renderCalendar(){
+  const grid=document.getElementById('calGrid');grid.innerHTML='';
+  const today=new Date();
+  for(let i=27;i>=0;i--){
+    const d=new Date(today);d.setDate(d.getDate()-i);
+    const s=d.toISOString().split('T')[0];
+    const isToday=i===0;const done=D.practicedDays.includes(s);
+    const div=document.createElement('div');
+    div.className='cal-day'+(done?' done':'')+(isToday?' today':'');
+    div.textContent=d.getDate();grid.appendChild(div);
+  }
+}
+
+function renderMilestones(totalDays){
+  const list=document.getElementById('milestoneList');list.innerHTML='';
+  MILESTONES.forEach((m,i)=>{
+    const achieved=totalDays>=m.days;
+    const current=!achieved&&(i===0||totalDays>=MILESTONES[i-1].days);
+    const div=document.createElement('div');
+    div.className='milestone-item'+(achieved?' achieved':'')+(current?' current':'');
+    div.innerHTML=`<div class="milestone-check">${achieved?'✓':(current?'▶':'')}</div>
+      <div><div class="milestone-when">${m.when}</div>
+      <div class="milestone-what">${m.what}</div>
+      <div class="milestone-proof">${m.proof}</div></div>`;
+    list.appendChild(div);
+  });
+}
+
+// ══════════════════════════════
+//  ROADMAP
+// ══════════════════════════════
+function renderRoadmap(){
+  const container=document.getElementById('roadmapList');
+  if(!container) return;
+  container.innerHTML='';
+  PHASES.forEach(phase=>{
+    const isActive=phase.id===D.unlockedPhase;
+    const isDone=D.unlockedPhase>phase.id;
+
+    const block=mk('div',{'class':'phase-block'+(isActive?' active-phase':'')});
+
+    // header (tapable)
+    const hdr=mk('div',{'class':'phase-block-header'});
+    const hdrLeft=mk('div',{});
+    ap(hdrLeft,
+      mk('div',{'class':'phase-block-title'},'Faza '+phase.id+' \u2014 '+phase.title),
+      mk('div',{'class':'phase-block-sub'},phase.duration+' \u00b7 '+phase.goal)
+    );
+    const tagClass=isDone?'tag-done':(isActive?'tag-current':'tag-upcoming');
+    const tagLabel=isDone?'\u2713 Uko\u0144czona':(isActive?'\u25b6 Aktualna':'Nadchodz\u0105ca');
+    const tag=mk('span',{'class':'phase-tag '+tagClass},tagLabel);
+    ap(hdr,hdrLeft,tag);
+
+    // body
+    const body=mk('div',{'class':'phase-block-body'});
+    body.style.display=isActive?'block':'none';
+
+    // toggle on header click
+    hdr.onclick=()=>{ body.style.display=body.style.display!=='none'?'none':'block'; };
+
+    // weeks
+    phase.weeks.forEach(w=>{
+      const wDiv=mk('div',{'class':'phase-week'});
+      wDiv.appendChild(mk('div',{'class':'phase-week-title'},w.label));
+      w.tasks.forEach((t,i)=>{
+        const row=mk('div',{'class':'week-task'});
+        ap(row, mk('span',{'class':'week-num'},''+(i+1)), mk('span',{},t));
+        wDiv.appendChild(row);
+      });
+      body.appendChild(wDiv);
+    });
+
+    // resources
+    const resLabel=mk('div',{'style':'margin-top:14px;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px'},'Zasoby tej fazy');
+    const resChips=mk('div',{'class':'resource-chips'});
+    phase.resources.forEach(r=>{
+      const chip=mk('div',{'class':'resource-chip'});
+      const a=mk('a',{'href':'https://'+r.url,'target':'_blank'},srcIcon(r.type)+' '+r.name);
+      chip.appendChild(a);
+      resChips.appendChild(chip);
+    });
+    ap(body,resLabel,resChips);
+    ap(block,hdr,body);
+    container.appendChild(block);
+  });
+}
+
+// ══════════════════════════════
+//  LOG
+// ══════════════════════════════
+function saveLog(){
+  const note=document.getElementById('logNote').value.trim();
+  const piece=document.getElementById('logPiece').value.trim();
+  const mins=parseInt(document.getElementById('logMinutes').value)||30;
+  const rating=parseInt(document.getElementById('logRating').value);
+  if(!note&&!piece){showToast('⚠️ Opisz co ćwiczyłeś','#d4544a');return;}
+  const entry={date:todayStr(),dateDisplay:new Date().toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'}),note,piece,mins,rating};
+  if(!D.logs)D.logs=[];
+  D.logs.unshift(entry);
+  D.totalMinutes=(D.totalMinutes||0)+mins;
+  const today=todayStr();
+  if(!D.practicedDays.includes(today))D.practicedDays.push(today);
+  saveData();
+  document.getElementById('logNote').value='';
+  document.getElementById('logPiece').value='';
+  document.getElementById('logMinutes').value='';
+  renderLog();showToast('✓ Sesja zapisana!');
+}
+
+function renderLog(){
+  const container=document.getElementById('logEntries');
+  if(!D.logs||!D.logs.length){
+    container.innerHTML=`<div class="empty-state"><span class="es-icon">📓</span>Brak sesji.<br>Zacznij ćwiczyć i zapisz pierwszą sesję!</div>`;return;}
+  const stars=n=>'⭐'.repeat(n);
+  container.innerHTML=D.logs.map(e=>`
+    <div class="log-entry">
+      <div class="log-entry-header">
+        <span class="log-entry-date">${e.dateDisplay}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="log-entry-dur">${e.mins} min</span>
+          <span>${stars(e.rating)}</span>
+        </div>
+      </div>
+      ${e.piece?`<div class="log-entry-piece">🎵 ${e.piece}</div>`:''}
+      <div class="log-entry-note">${e.note}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════
+//  INIT
+// ══════════════════════════════
+try{renderToday();}catch(e){
+  console.error(e);
+  document.getElementById('dailyTasks').innerHTML=
+    `<div style="background:rgba(212,84,74,.15);border:1px solid rgba(212,84,74,.3);border-radius:12px;padding:20px;font-size:.75rem;color:#e87070;line-height:1.7">
+      ⚠️ Błąd ładowania zadania:<br><code style="font-size:.65rem;opacity:.8">${e.message}</code><br><br>
+      Spróbuj odświeżyć stronę.
+    </div>`;
+}
+</script>
+</body>
+</html>
